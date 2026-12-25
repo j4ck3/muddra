@@ -1,0 +1,168 @@
+---
+import { actions } from 'astro:actions';
+
+const sent = Astro.url.searchParams.has('skickat');
+const result = Astro.getActionResult(actions.contact);
+const failed = result?.data?.sent === false ? result.data.message : undefined;
+const error = failed
+  ? 'Det gick inte att skicka meddelandet just nu. Ring oss gärna på 0709 26 44 93.'
+  : result?.error && 'Vänligen fyll i alla obligatoriska fält.';
+
+const fields = [
+  { name: 'email', label: 'E-post', type: 'email', maxlength: 254, autocomplete: 'email' },
+  { name: 'name', label: 'Namn', type: 'text', maxlength: 200, autocomplete: 'name' },
+  { name: 'message', label: 'Medelande', type: 'textarea', maxlength: 5000 },
+  { name: 'area', label: 'Adress / Område', type: 'text', maxlength: 200 },
+] as const;
+
+const control =
+  'w-full block bg-transparent border border-[#a6afff] rounded-[20px] px-5 py-2.5 outline-none text-[#ebecf7] text-sm transition-all box-border';
+const icon = 'absolute text-lg pointer-events-none z-10 right-4 top-1/2 -translate-y-1/2 hidden';
+---
+
+<div id="contact-form" class="w-full max-w-7xl mx-auto px-2 md:px-4 pt-2 md:pt-8 pb-2 md:pb-4">
+  {
+    error && (
+      <div class="flex justify-center mb-2 md:mb-4" role="alert">
+        <div class="w-full max-w-2xl">
+          <div class="bg-red-600 border-2 border-red-400 rounded-xl p-2 md:p-5 shadow-lg">
+            <p class="font-semibold text-center text-lg text-red-100">{error}</p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  <div class="flex justify-center mt-2 md:mt-5">
+    {
+      sent ? (
+        <div class="flex justify-center items-center mb-2 md:mb-5" role="status">
+          <div class="w-full max-w-2xl bg-linear-to-br from-green-500/20 to-cyan-500/20 border-2 border-green-400/50 rounded-2xl p-4 md:p-8 shadow-xl backdrop-blur-sm">
+            <div class="flex flex-col items-center text-center">
+              <div class="mb-2 md:mb-4 w-16 h-16 rounded-full bg-green-500/20 flex items-center justify-center border-2 border-green-400/50">
+                <i class="fa-solid fa-circle-check text-3xl text-green-400" />
+              </div>
+              <h2 class="text-4xl md:text-5xl font-light text-center mb-2 md:mb-4 text-[#ebecf7]">
+                Tack för ditt medelande!
+              </h2>
+              <p class="text-center text-[#ebecf7]/90 text-lg mb-1 md:mb-2">
+                Vi har mottagit ditt medelande och kommer att besvara det så fort vi kan.
+              </p>
+              <p class="text-center text-[#ebecf7]/70 text-base">Med vänliga hälsningar Hjälmarens Sjötjänst AB</p>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <form
+          class="w-[600px] max-w-full h-[70dvh] bg-transparent box-border"
+          method="POST"
+          action={`/${actions.contact}#contact-form`}
+          data-contact
+        >
+          <h2 class="mt-4 md:mt-8 mb-3 md:mb-4 text-left text-lg md:text-xl font-light text-[#ebecf7]/90">
+            Skicka oss ett medelande
+          </h2>
+
+          {fields.map(({ name, label, type, ...attributes }) => (
+            <div class="flex flex-col w-full mb-2 md:mb-4" data-field data-label={label}>
+              <label class="text-sm text-[#ebecf7] font-medium mb-1" for={name}>
+                {label}
+              </label>
+              <div class="relative w-full">
+                {type === 'textarea' ? (
+                  <textarea
+                    id={name}
+                    name={name}
+                    rows="3"
+                    required
+                    aria-describedby={`${name}-error`}
+                    class={`${control} resize-none`}
+                    {...attributes}
+                    set:text={failed?.[name] ?? ''}
+                  />
+                ) : (
+                  <input
+                    id={name}
+                    name={name}
+                    type={type}
+                    required
+                    aria-describedby={`${name}-error`}
+                    class={control}
+                    value={failed?.[name]}
+                    {...attributes}
+                  />
+                )}
+                <span class={`${icon} text-red-500`} data-icon="error">
+                  <i class="fa-solid fa-circle-exclamation" />
+                </span>
+                <span class={`${icon} text-green-500`} data-icon="success">
+                  <i class="fa-solid fa-circle-check" />
+                </span>
+              </div>
+              <span id={`${name}-error`} class="text-right pl-2.5 mb-1 text-xs text-red-500 block" data-error />
+            </div>
+          ))}
+
+          <div class="hidden" aria-hidden="true">
+            <label for="lastName">Efternamn</label>
+            <input id="lastName" name="lastName" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <button
+            type="submit"
+            class="w-full block bg-white px-5 py-2 rounded-[50px] text-center outline-none border-none font-semibold text-sm text-[#001021] hover:bg-gray-100 transition-colors mt-2 box-border"
+          >
+            Skicka
+            <i class="ms-2 fa-solid fa-paper-plane" />
+          </button>
+        </form>
+      )
+    }
+  </div>
+</div>
+
+<script>
+  type Control = HTMLInputElement | HTMLTextAreaElement;
+
+  const form = document.querySelector<HTMLFormElement>('form[data-contact]');
+
+  const validate = (field: HTMLElement) => {
+    const control = field.querySelector<Control>('input, textarea')!;
+    const label = field.dataset.label;
+    const blank = control.value.trim() === '';
+    const valid = !blank && control.validity.valid;
+
+    field.querySelector('[data-error]')!.textContent = valid
+      ? ''
+      : blank
+        ? `${label} är ett obligatoriskt fält`
+        : `Inte en giltig ${label}`;
+    field.querySelector('[data-icon="error"]')!.classList.toggle('hidden', valid);
+    field.querySelector('[data-icon="success"]')!.classList.toggle('hidden', !valid);
+    return valid;
+  };
+
+  if (form) {
+    // The messages below replace the browser's own; without JavaScript those still apply.
+    form.noValidate = true;
+    const fields = [...form.querySelectorAll<HTMLElement>('[data-field]')];
+
+    for (const field of fields) {
+      field.addEventListener('input', () => validate(field));
+    }
+
+    form.addEventListener('submit', (event) => {
+      const invalid = fields.filter((field) => !validate(field));
+      if (invalid.length > 0) {
+        event.preventDefault();
+        invalid[0].querySelector<Control>('input, textarea')!.focus();
+      }
+    });
+  }
+
+  for (const link of document.querySelectorAll('a[href$="#contact-form"]')) {
+    link.addEventListener('click', () => {
+      setTimeout(() => form?.querySelector<Control>('input')?.focus({ preventScroll: true }), 500);
+    });
+  }
+</script>

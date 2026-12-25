@@ -1,0 +1,24 @@
+---
+import { actions } from 'astro:actions';
+import BeforeAfter from '../components/BeforeAfter.astro';
+import Contact from '../components/Contact.astro';
+import Landing from '../components/Landing.astro';
+import ServicesGrid from '../components/ServicesGrid.astro';
+import Layout from '../layouts/Layout.astro';
+
+export const prerender = false;
+
+const result = Astro.getActionResult(actions.contact);
+if (result?.data?.sent) {
+  return Astro.redirect('/?skickat#contact-form', 303);
+}
+---
+
+<Layout title="Hem">
+  <div class="mx-auto px-2 md:px-4">
+    <Landing />
+    <ServicesGrid />
+  </div>
+  <BeforeAfter />
+  <Contact />
+</Layout>

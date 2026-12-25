@@ -1,0 +1,28 @@
+---
+import { services } from '../data/services';
+---
+
+<div id="services" class="max-w-5xl mx-auto px-2 md:px-4 py-4 md:py-12 mb-4">
+  <h2 class="mt-4 md:mt-8 mb-3 md:mb-4 text-left text-lg md:text-xl font-light text-[#ebecf7]/90">Våra Tjänster:</h2>
+  <div class="flex flex-col gap-4 md:gap-8">
+    {
+      services.map(({ title, description, image }) => (
+        <div class="w-full mb-4 md:mb-0 border border-[#5a6278] rounded-xl p-1.5 md:p-2">
+          <div class="flex flex-col md:flex-row rounded-xl overflow-hidden">
+            <div class="w-full md:w-64 lg:w-80 shrink-0 overflow-hidden self-stretch rounded-xl">
+              <img
+                class="w-full h-auto md:h-full md:w-full object-cover rounded-xl"
+                src={`/Assets/Imgs/Services/${image}`}
+                alt={title}
+              />
+            </div>
+            <div class="p-4 md:p-6 bg-linear-to-br from-black/20 to-black/70 md:bg-none md:from-transparent md:to-transparent flex flex-col justify-center flex-1">
+              <h3 class="text-[#ebecf7] text-3xl md:text-4xl font-extrabold mb-2">{title}</h3>
+              <p class="text-[#ebecf7]/90 text-sm md:text-base leading-relaxed">{description}</p>
+            </div>
+          </div>
+        </div>
+      ))
+    }
+  </div>
+</div>
